@@ -21,9 +21,7 @@ llm_client = genai.Client(
     api_key=os.getenv("GEMINI_API_KEY")
 )
 
-# ----------------------------
-# Retrieval
-# ----------------------------
+
 
 def retrieve_chunks(query: str,db_name:str,top_k: int = TOP_K):
     query_embedding = model.encode(query).tolist()
@@ -37,9 +35,7 @@ def retrieve_chunks(query: str,db_name:str,top_k: int = TOP_K):
     return results
 
 
-# ----------------------------
-# Prompt Builder
-# ----------------------------
+
 
 def build_prompt(query: str, results):
     if not results["matches"]:
@@ -89,9 +85,7 @@ def build_prompt(query: str, results):
     return prompt
 
 
-# ----------------------------
-# Gemini
-# ----------------------------
+
 
 def generate_answer(prompt: str):
     response = llm_client.models.generate_content(
@@ -102,9 +96,6 @@ def generate_answer(prompt: str):
     return response.text
 
 
-# ----------------------------
-# Main Question Handler
-# ----------------------------
 
 def ask_question(ques:str,db_name:str):
     query = ques.strip()
@@ -141,9 +132,6 @@ def ask_question(ques:str,db_name:str):
     return {"answer": answer, "sources": sources}
 
 
-# ----------------------------
-# CLI
-# ----------------------------
 
 # def main():
 #     while True:

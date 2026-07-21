@@ -176,4 +176,3 @@ def process_repository(owner: str, repo: str, branch: str):
         index.upsert(vectors=vectors[i:i+BATCH_SIZE])
     return db_name, len(vectors)
 
-# process_repository("pallets","flask","main")
