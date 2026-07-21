@@ -4,9 +4,7 @@ from sentence_transformers import SentenceTransformer
 from google import genai
 from pinecone import Pinecone, ServerlessSpec
 
-# ----------------------------
-# Configuration
-# ----------------------------
+
 
 load_dotenv()
 THRESHOLD = 0.70
