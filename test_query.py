@@ -4,25 +4,42 @@ from sentence_transformers import SentenceTransformer
 from google import genai
 from pinecone import Pinecone, ServerlessSpec
 
-
 load_dotenv()
 THRESHOLD = 0.70
 TOP_K = 10
 
-model = SentenceTransformer("BAAI/bge-small-en-v1.5")
+_model = None
+_pc = None
+_llm_client = None
 
-pc = Pinecone(api_key=os.getenv('PINECONE_API'))
+def get_model():
+    global _model
+    if _model is None:
+        _model = SentenceTransformer("BAAI/bge-small-en-v1.5")
+    return _model
 
+def get_pinecone():
+    global _pc
+    if _pc is None:
+        api_key = os.getenv('PINECONE_API')
+        if not api_key:
+            raise RuntimeError("PINECONE_API environment variable is not set")
+        _pc = Pinecone(api_key=api_key)
+    return _pc
 
-llm_client = genai.Client(
-    api_key=os.getenv("GEMINI_API_KEY")
-)
-
+def get_llm_client():
+    global _llm_client
+    if _llm_client is None:
+        api_key = os.getenv("GEMINI_API_KEY")
+        if not api_key:
+            raise RuntimeError("GEMINI_API_KEY environment variable is not set")
+        _llm_client = genai.Client(api_key=api_key)
+    return _llm_client
 
 
 def retrieve_chunks(query: str,db_name:str,top_k: int = TOP_K):
-    query_embedding = model.encode(query).tolist()
-    index = pc.Index(db_name)
+    query_embedding = get_model().encode(query).tolist()
+    index = get_pinecone().Index(db_name)
     results = index.query(
         vector=query_embedding,
         top_k=top_k,
@@ -85,7 +102,7 @@ def build_prompt(query: str, results):
 
 
 def generate_answer(prompt: str):
-    response = llm_client.models.generate_content(
+    response = get_llm_client().models.generate_content(
         model="gemini-3.1-flash-lite",
         contents=prompt
     )

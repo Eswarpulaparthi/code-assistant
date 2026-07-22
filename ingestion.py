@@ -4,7 +4,6 @@ import ast
 import time
 import requests
 import base64
-import uuid
 import hashlib
 from dotenv import load_dotenv
 from sentence_transformers import SentenceTransformer
@@ -17,11 +16,23 @@ session.headers.update({
     "Accept": "application/vnd.github+json"
 })
 
-pc = Pinecone(api_key=os.getenv('PINECONE_API'))
+_pc = None
+_model = None
 
+def get_pinecone():
+    global _pc
+    if _pc is None:
+        api_key = os.getenv('PINECONE_API')
+        if not api_key:
+            raise RuntimeError("PINECONE_API environment variable is not set")
+        _pc = Pinecone(api_key=api_key)
+    return _pc
 
-
-model = SentenceTransformer("BAAI/bge-small-en-v1.5")
+def get_model():
+    global _model
+    if _model is None:
+        _model = SentenceTransformer("BAAI/bge-small-en-v1.5")
+    return _model
 
 def get_repository_tree(owner: str, repo: str, branch: str):
     url = (
@@ -119,7 +130,7 @@ def generate_embeddings(chunks):
             metadata["class"] = chunk["class"]
         metadatas.append(metadata)
         documents.append(chunk["code"])
-        embedding = model.encode(
+        embedding = get_model().encode(
             embedding_text
         ).tolist()
         embeddings.append(embedding)
@@ -158,8 +169,8 @@ def process_repository(owner: str, repo: str, branch: str):
                 "text":documents[i]
             }
         })
-    if db_name not in pc.list_indexes().names():
-        pc.create_index(
+    if db_name not in get_pinecone().list_indexes().names():
+        get_pinecone().create_index(
             name=db_name,
             dimension=384,
             metric="cosine",
@@ -168,9 +179,9 @@ def process_repository(owner: str, repo: str, branch: str):
                 region="us-east-1"
             )
         )
-        while not pc.describe_index(db_name).status["ready"]:
+        while not get_pinecone().describe_index(db_name).status["ready"]:
             time.sleep(1)
-    index = pc.Index(db_name)
+    index = get_pinecone().Index(db_name)
     BATCH_SIZE = 100
     for i in range(0, len(vectors), BATCH_SIZE):
         index.upsert(vectors=vectors[i:i+BATCH_SIZE])

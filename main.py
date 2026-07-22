@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pinecone import Pinecone
 
 
+
 app = FastAPI()
 app.add_middleware(
     CORSMiddleware,
@@ -24,7 +25,17 @@ class Query(BaseModel):
     question:str
     db_name:str
 
-pc = Pinecone(api_key=os.getenv('PINECONE_API'))
+
+_pc = None
+
+def get_pinecone():
+    global _pc
+    if _pc is None:
+        api_key = os.getenv('PINECONE_API')
+        if not api_key:
+            raise RuntimeError("PINECONE_API environment variable is not set")
+        _pc = Pinecone(api_key=api_key)
+    return _pc
 
 @app.post("/ingest")
 def ingest(item:Repo):
@@ -46,7 +57,7 @@ def query(item: Query):
 @app.get("/repos")
 def list_repos():
     try:
-        indexes = pc.list_indexes().names()
+        indexes = get_pinecone().list_indexes().names()
         return {"success": True, "repos": indexes}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
