@@ -5,7 +5,6 @@ from google import genai
 from pinecone import Pinecone, ServerlessSpec
 
 
-
 load_dotenv()
 THRESHOLD = 0.70
 TOP_K = 10
